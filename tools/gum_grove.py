@@ -1,9 +1,9 @@
 """Author the Still South gum grove. Run with Blender 4.3 from the project root."""
-import bpy, sys, math, os, random
+import bpy, math, os, random
 from math import pi, sin, cos
 from mathutils import Vector as V
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
+from scipy.ndimage import map_coordinates, distance_transform_edt
 from PIL import Image, ImageDraw
 from pathlib import Path
 
@@ -147,7 +147,6 @@ def branch(path,sides=6,width=1,burn=1,rough=.08,scar=False):
     # Parallel-transport frame keeps a continuous bark grain through elbows.
     pts=[V(p[:3]) for p in path]
     lens=[a[3] for a in path]
-    index=len(wood.verts)
     angle=r(0,6.28);total=r(0,5)
     u0=r(0,1)
     rings=[]
@@ -166,6 +165,8 @@ def branch(path,sides=6,width=1,burn=1,rough=.08,scar=False):
             a=angle+j*2*pi/sides
             v=point+(normal*cos(a)+tangent*sin(a))*rad*(1+rough*(sin(a*3+.35*i)+.6*sin(a*5+.55*i)+.5*sin(a*2+i*.8)))
             k=shade*(.89+.1*cos(a*2+i*.6)+.06*sin(a*3))
+            if i==len(pts)-1 and rad>.036 and lens[0]<.24:
+                v+=direction*rad*(.73*sin(j*6.94)+.48*cos(j*2.8))
             wood.vert(v,u0+width*j/sides,total,(k,k*(.86+.14*base),k*(.8+.2*base)))
             ring.append(v)
             if i and j:
@@ -241,23 +242,72 @@ def tufts(p,scale,theta,dead=False):
             spray(limb[-1],r(1.5,1.94)*scale,th,r(.78,1.13))
             spray(limb[-1],r(1.21,1.63)*scale,th+1.52,r(.76,1.08))
 
+def knot(p,rad,theta,w,h,shear):
+    """Raised elliptical scar and sunken remnant from a lost branch."""
+    outward=V((cos(theta),sin(theta),0))
+    along=V((-sin(theta),cos(theta),0))
+    n=13
+    for i,(size,bump,tint) in enumerate([(1.22,-.18,.55),(.95,.011,.85),(.73,.068,.89),(.64,.115,.63),(.49,.092,.16),(.38,.085,.057),(.001,.077,.029)]):
+        for j in range(n):
+            t=2*pi*j/n
+            q=size*(1+.064*sin(3*t)+.053*sin(7*t))
+            x=w*cos(t)*q
+            z=h*sin(t)*q
+            depth=math.sqrt(max(0,rad**2-x**2))+bump+shear*z+.013*sin(t*5)
+            point=V(p)+outward*depth+along*x+Z*z
+            col=(tint,tint*(.6+.25*size),tint*(.34+.46*size))
+            wood.vert(point,.42+x*.7,.58+z*.28,col)
+        if i:
+            a=len(wood.verts)-2*n
+            for j in range(n):
+                k=(j+1)%n
+                wood.faces.append((a+j,a+k,a+k+n,a+j+n))
+    
 def place(name,main,arms,dead=False):
     global wood,leaves
     wood=Batch();leaves=Batch()
     ob=bpy.data.objects.new(name,None)
     bpy.context.collection.objects.link(ob)
     branch(main,14,1.56,1,.10,True)
+    # Pendulous pale, cinnamon and iron-coloured bark ribbons. Anchors sink
+    # into the trunk so every raised section remains attached.
+    curl=random.Random(name+'shedding')
+    for a,z in [(-1.93,4),(-1.8,4),(-.68,5),(.85,4),(1.65,3),(2.41,4),(-2.72,6),(-.11,6)]:
+        o=V((cos(a),sin(a),0))
+        side=V((-o.y,o.x,0))
+        anchor=V(main[z][:3])+o*(main[z][3]-.11)
+        L=curl.uniform(.49,1.2)
+        W=curl.uniform(.014,.045)
+        twist=curl.uniform(-2.3,2.3)
+        tint=curl.choice([.55,.79,.92,.34])
+        for step in range(9):
+            t=step/8
+            angle=twist*t+sin(5.6*t)*.45
+            b=anchor-Z*(L*t)+o*(.24*(t**.33)+sin(5.8*t)*.054)+side*sin(4*t)*.061
+            for sg in [-1,1]:
+                d=(side*cos(angle)+o*sin(angle))*W*sg*(1-.92*t**2)
+                wood.vert(b+d,.5+sg*.055,.45+t*.34,(tint,tint*.61,tint*.36))
+            if step:
+                end=len(wood.verts)
+                wood.faces.append((end-4,end-3,end-1,end-2))
     # Low flared buttresses curling across the ground.
     a,b,c,d=main[1]
     for i in range(8):
         t=i*2*pi/8+r(-.28,.28)
         f=V((cos(t),sin(t),0))
         pos=V((a,b,0))
-        path=[]
-        for u,h,k in [(.49,.93,.58),(.82,.42,.44),(1.32,.16,.37),(2.13,.06,.25),(3.4,-.11,.03)]:
+        path=[(*V(main[2][:3]).lerp(V(main[3][:3]),.37),d*.22)]
+        for u,h,k in [(.33,.77,.38),(.67,.39,.45),(1.18,.16,.35),(1.9,.045,.21),(3.22,-.21,.03)]:
             v=pos+f*u*d+Z*h*d*1.16+V((-sin(t),cos(t),0))*r(-.19,.19)*d
             path.append((*v,d*k))
-        branch(path,7,.53,.71,.12)
+        branch(path,7,.53,.85,.12)
+    if name=='gum0':
+        knot((-.145,.11,1.48),.444,-1.09,.152,.308,-.028)
+        knot((.45,.12,2.91),.41,-2.01,.081,.161,-.46)
+    if name=='gum1':
+        knot((.22,-.128,1.44),.338,-1.87,.112,.215,.005)
+    if name=='gum3':
+        knot((.116,.32,1.62),.37,-.88,.147,.34,-.2)
     for arm,scale in arms:
         branch(arm,9 if arm[0][3]>.2 else 7,.74,1,.082,len(arm)>4)
         last=V(arm[-1][:3])
