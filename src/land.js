@@ -1,3 +1,4 @@
+import bird from '../assets/bird.glb'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
@@ -7,7 +8,7 @@ import karst from '../assets/karst.glb'
 import gum from '../assets/gum.glb'
 import roo from '../assets/roo.glb'
 import {S,mix,sat,rand,noise,gate,pond,shore,track,height,TAU} from './math.js'
-const glbs={rocksLOD,gumLOD,'karst.glb':karst,'gum.glb':gum,'roo.glb':roo}
+const glbs={'bird.glb':bird,rocksLOD,gumLOD,'karst.glb':karst,'gum.glb':gum,'roo.glb':roo}
 const loader=new GLTFLoader()
 export const loadGLB=file=>loader.parseAsync(glbs[file].buffer,'')
 const V=T.Vector3,C=T.Color,rng=rand(99109)

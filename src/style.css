@@ -111,3 +111,9 @@ h2{font-size:clamp(41px,4.15vw,70px);margin:.28em 0 .36em}
  #card.journal{max-width:850px}
 }
 @media(max-width:630px){.row{gap:1em;flex-wrap:wrap}#new{width:100%;justify-content:flex-start}}
+.vertical .border{inset:var(--cropY) var(--cropX);box-shadow:0 0 0 110vmax #07090bd9}
+.vertical #numbers{position:absolute;z-index:2}
+.vertical .ring{top:50%}
+#reading{z-index:2}
+@media(max-width:850px){#walk span{margin:0 .42em}}
+@media(max-width:530px){#numbers{font-size:9px;gap:.47em}#walk{white-space:normal;width:95vw}}

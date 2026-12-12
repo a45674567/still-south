@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'),fs=require('fs')
+const add=process.argv.includes("--aurora")
 const dry=process.argv.includes('--stills')
 const mode=dry?'stills':'feature'
 const dir=process.env.CAPTURE_DIR||'../'+mode
@@ -9,7 +10,7 @@ const rate=10
  const page=await b.newPage({viewport:{width:dry?960:1280,height:dry?540:720}})
  page.on('console',m=>{if(m.type()==='error'||m.text().startsWith('SCENE'))console.log(m.text().slice(0,1500))})
  page.on('pageerror',msg=>console.log('ERROR',msg.message,msg.stack?.slice(0,450)))
- await page.goto('http://127.0.0.1:3100/')
+ await page.goto("http://127.0.0.1:3100/?capture")
  await page.waitForFunction(()=>window.w!==undefined,{},{timeout:60000})
  await page.evaluate(()=>{
   const {frame,sky,camera,fauna,renderer}=window.w
@@ -41,12 +42,12 @@ const rate=10
     const u=t-36;z=-81-u*.3;x=1.1-.34*u;y=1.53;clock=2.14+Math.min(.86,u*.235);fov=58;pitch=-.17+.047*u;yaw=-.18-u*.042
    }
    p.set(x,height(x,z)+y,z)
-   frame(t,t<9.8?.057:.1,clock,yaw,pitch,fov,false,ev,stop,focus,fl)
+   frame(t,t<9.8?.057:.1,clock,yaw,pitch,fov,false,ev,stop,focus,fl,0,Math.min(1,Math.max(0,(t-26.4)/.92)))
    return renderer.domElement.toDataURL('image/jpeg',.95).split(',')[1]
   }
  })
  let start=Date.now()
- for(const i of dry?[0,52,58,87,129,164,209,247,283,326,366,407]:Array.from({length:415},(_,i)=>i)){
+ for(const i of add && !dry?Array.from({length:151},(_,i)=>i+264):add?[266,286,303,325,350,371,392]:dry?[0,52,58,87,129,164,209,247,283,326,366,407]:Array.from({length:415},(_,i)=>i)){
   let img=await page.evaluate(s=>filmShot(s),i/rate)
   fs.writeFileSync(dir+'/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(img,'base64'))
   if(i%10===0)console.log(i,(Date.now()-start)/1e3)

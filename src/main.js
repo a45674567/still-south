@@ -5,8 +5,9 @@ import sans from '../assets/sans.ttf'
 import css from './style.css'
 import {createAudio} from './audio.js'
 import {book} from './book.js'
+import {crop,develop,memory} from './prints.js'
 import {world} from './world.js'
-import {S,mix,ease,sat,track,height,gate,shore,pond} from './math.js'
+import {S,ease,sat,track,height,shore} from './math.js'
 import {chapters,labels,lens,aperture,shutters,range,sight,clearSight,bearings} from './story.js'
 
 const $=id=>document.getElementById(id),canvas=$('vista')
@@ -17,11 +18,13 @@ const clip=(x,a,b)=>Math.max(a,Math.min(b,x))
 const storage='still-south-v1',prefs='still-south-settings'
 const read=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))||def}catch{return def}}
 const options=read(prefs,{mute:false,bob:true,width:1440})
-const cameraDefault={lens:2,ap:3,focus:0,sh:0,ev:0}
-function fresh(){return {...cameraDefault,x:0,z:34,yaw:0,pitch:-.05,crouch:false,cam:false,phase:0,clock:0,light:3,photos:[]}}
+const filmSpeeds=[0,100,200,400,800,1600,3200,6400]
+let filmISO=100,aurora=0
+const cameraDefault={lens:2,ap:3,focus:0,sh:0,ev:0,iso:0}
+function fresh(){return {...cameraDefault,x:0,z:34,yaw:0,pitch:-.05,crouch:false,cam:false,portrait:false,phase:0,clock:0,light:3,photos:[]}}
 const g=fresh()
 let audio,started=false,playing=false,raw=false,t=0,look,notice='',expiry=0,infoTime=0,showGuide=false,exposure=null,endAt=0
-let lastUpdate=0,velocity=new T.Vector2(),keys=new Set(),pad=new T.Vector2(),pace=0
+let velocity=new T.Vector2(),keys=new Set(),pad=new T.Vector2(),pace=0
 let held=false,dirty=false,bookOpen=false
 const keep=read(storage,null)
 if(keep)Object.assign(g,keep)
@@ -131,37 +134,48 @@ async function run(){
   $('aim').textContent=c.aim
   $('tip').textContent=c.tip
   const ready=look.ready
+  $('finder').classList.toggle('vertical',g.portrait)
+  const {x,y}=crop(w.camera.aspect,g.portrait)
+  if(go){
+   $('finder').style.setProperty('--cropX',((1-x)*50)+'%')
+   $('finder').style.setProperty('--cropY',((1-y)*50)+'%')
+  }
   $('finder').classList.toggle('ready',ready)
   $('reading').classList.toggle('ready',ready)
   if(go){
    const fl=lens[g.lens],f=range[g.focus]||look.auto
-   $('numbers').innerHTML='<span>'+fl+' mm</span><span>ƒ/'+aperture[g.ap]+'</span><span>'+shutters[g.sh]+'</span><span>'+(g.focus?'MF ':'AF ')+(f>=999?'∞':f.toFixed(1)+' m')+'</span><span>'+(g.ev>0?'+':'')+g.ev.toFixed(1)+' EV</span>'
+   $('numbers').innerHTML='<span>'+fl+' mm</span><span>ƒ/'+aperture[g.ap]+'</span><span>'+shutters[g.sh]+'</span><span>'+(g.focus?'MF ':'AF ')+(f>=999?'∞':f.toFixed(1)+' m')+'</span><span>ISO '+(g.iso?'':'A')+filmISO+'</span><span>'+(g.ev>0?'+':'')+g.ev.toFixed(1)+' EV</span>'
    $('reading').textContent=exposure?'Hold still   ·   '+Math.max(0,2-t+exposure.start).toFixed(1)+' s':(ready?'●   ':'')+(look.advice||look.name)
   }
-  const legend=go?[['Space','Shutter'],['− +','Zoom'],['Q','Speed'],['E','Aperture'],['F','Focus'],['C','Lower']]:[['WASD','Walk'],['C','Camera'],['J','Field book'],['H','Bearings'],['Esc','Menu']]
+  const legend=go?[['Space','Shutter'],['− +','Zoom'],['Q','Shutter speed'],['E','Aperture'],['F','Focus'],['T','Crop'],['C','Lower']]:[['WASD','Walk'],['C','Camera'],['J','Field book'],['H','Bearings'],['Esc','Menu']]
   if($('walk').dataset.mode!==String(go)){
    $('walk').innerHTML=legend.map(([k,a])=>'<span><kbd>'+k+'</kbd>'+a+'</span>').join('')
    $('walk').dataset.mode=go
   }
-  const text=t<expiry?notice:showGuide?bearings(w,g,look):''
+  const text=t<expiry?notice:showGuide?bearings(w,g,look):
+   !go&&g.phase>0&&g.phase<4&&t<infoTime-3&&t>infoTime-8?[
+   '', '“The ones who hear you first.”   —   Mum’s field notes',
+   '“Hold the Southern Cross in the window. Count to two.”',
+   '“Walk under the Cross until it doubles.”'
+   ][g.phase]:''
   $('hint').hidden=!text;$('hint').textContent=text
  }
  function storeFrame(url,wasMoving){
   const wanted=look.ready
   const valid=wanted&&!wasMoving&&clearSight(w,g,look)
   let stage=valid?g.phase:-1
-  const f={url,stage,name:valid?labels[stage]:look.name,meta:lens[g.lens]+' mm   /   ƒ '+aperture[g.ap]+'   /   '+shutters[g.sh]+'   /   '+g.ev.toFixed(1)+' EV'}
+  const f={url,stage,note:memory(look,g),name:valid?labels[stage]:look.name,meta:lens[g.lens]+' mm   /   ƒ '+aperture[g.ap]+'   /   '+shutters[g.sh]+'   /   ISO '+filmISO+'   /   '+g.ev.toFixed(1)+' EV'}
   if(g.photos.filter(o=>o.stage<0).length>=18&&!valid)g.photos.splice(g.photos.findIndex(o=>o.stage<0),1)
   g.photos.push(f)
   $('flash').animate([{opacity:.86},{opacity:0}],{duration:320})
   if(valid){
-   g.phase++;g.cam=false;showGuide=false;infoTime=t+12
-   g.sh=0;g.focus=0;g.ev=0;g.lens=2
+   g.phase++;g.cam=false;g.portrait=false;showGuide=false;infoTime=t+12
+   Object.assign(g,cameraDefault)
    audio?.cue(g.phase===4?'end':'discovery')
    notify('Plate 0'+g.phase+'   ·   '+f.name+'     /     Field book updated',4)
    if(g.phase===4)endAt=t+7.8
   } else {
-   notify(wasMoving?'The frame moved · keep still for the whole exposure':wanted?'Your view was blocked · step into the clear':g.phase===4?'Saved to the field book':'Saved as a study · '+look.advice,3)
+   notify(wasMoving?'The frame moved · keep still for the whole exposure':wanted?'Your view was blocked · step into the clear':f.note?'New field note · '+f.name+'    /    See all photos':g.phase===4?'Saved to the field book':'Saved as a study · '+look.advice,3)
   }
   save(true);hud()
  }
@@ -171,7 +185,7 @@ async function run(){
   if(g.sh===2){
    const acc=document.createElement('canvas');acc.width=canvas.width;acc.height=canvas.height
    exposure={start:t,ctx:acc.getContext('2d'),n:0,x:g.x,z:g.z,a:g.yaw,b:g.pitch,moved:false}
-  }else storeFrame(canvas.toDataURL('image/jpeg',.938),false)
+  }else storeFrame(develop(canvas,g.portrait),false)
  }
  function advanceExposure(){
   const e=exposure
@@ -179,7 +193,7 @@ async function run(){
   if(Math.hypot(g.x-e.x,g.z-e.z)>.12||Math.abs(g.yaw-e.a)+Math.abs(g.pitch-e.b)>.026)e.moved=true
   e.ctx.globalAlpha=1/++e.n;e.ctx.drawImage(canvas,0,0)
   if(t-e.start>=1.99){
-   audio?.cue('shutter');exposure=null;storeFrame(e.ctx.canvas.toDataURL('image/jpeg',.94),e.moved)
+   audio?.cue('shutter');exposure=null;storeFrame(develop(e.ctx.canvas,g.portrait),e.moved)
   }
  }
  function press(k){
@@ -198,9 +212,11 @@ async function run(){
   if(k==='KeyC'){g.cam=!g.cam;exposure=null;expiry=0;infoTime=t+6}
   if(!g.cam||exposure)return
   if(k==='Space'||k==='Enter')shutter()
-  if(k==='KeyR')Object.assign(g,cameraDefault)
+  if(k==='KeyR')Object.assign(g,cameraDefault,{portrait:false})
+  if(k==='KeyT')g.portrait=!g.portrait
   if(k==='KeyE')g.ap=(g.ap+1)%aperture.length
   if(k==='KeyQ')g.sh=(g.sh+1)%shutters.length
+  if(k==='KeyI')g.iso=(g.iso+1)%filmSpeeds.length
   if(k==='KeyF')g.focus=(g.focus+1)%range.length
   if(k==='BracketLeft'||k==='BracketRight')g.ev=clip(g.ev+(k==='BracketLeft'?-.5:.5),-2,2)
   if(k==='Minus'||k==='Equal')g.lens=clip(g.lens+(k==='Minus'?-1:1),0,lens.length-1)
@@ -276,6 +292,7 @@ async function run(){
   t+=dt
   let moving=0,env
   if(!started){
+   aurora=0
    p.set(0,height(0,34)+1.67,34)
    env=w.frame(t,.00001,0,-.112+.009*Math.sin(t*.105),.012,49)
   } else {
@@ -288,7 +305,16 @@ async function run(){
    const aspect=w.camera.aspect
    const fov=g.cam?2*Math.atan(18/Math.max(aspect,1.08)/lens[g.lens])*180/Math.PI:54
    const f=range[g.focus]||look?.auto||13
-   env=w.frame(t,dt,g.clock,g.yaw,g.pitch,fov,g.crouch,g.cam?g.ev:0,g.cam?aperture[g.ap]:0,f,lens[g.lens])
+   // A bounded incident meter keeps twilight printable, and a manual
+   // override trades motion, sensor grain and depth of field.
+   const night=S(1,2,g.clock)*(1-S(2,3,g.clock))
+   const stops=5.65*night+1.65*S(0,1,g.clock)*(1-night)*(1-S(2,3,g.clock))
+   const rated=clip(100*(aperture[g.ap]/5.6)**2 * 2**stops * [1,.24,.021][g.sh],100,6400)
+   filmISO=filmSpeeds[g.iso]||Math.round(rated/10)*10
+   const ev=clip(g.ev+Math.log2(filmISO/rated),-3.2,3.2)
+   const south=g.phase>=3?S(-31,-57,g.z):0
+   aurora=ease(aurora,south*(g.cam&&g.sh===2?1.21:.78),1.05,dt)
+   env=w.frame(t,dt,g.clock,g.yaw,g.pitch,fov,g.crouch,g.cam?ev:0,g.cam?aperture[g.ap]:0,f,lens[g.lens],g.cam?filmISO:0,aurora)
    look=sight(w,g)
    advanceExposure()
    if(playing)hud()

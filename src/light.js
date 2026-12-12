@@ -46,6 +46,7 @@ const frag=skyCode+`
  uniform vec3 uPole, uWest, uEquator;
  uniform sampler2D uGalaxy;
  uniform vec3 uCrux[5];
+ uniform float uAurora;
  void main(){
  vec3 d=normalize(vRay);
  float y=max(0.,d.y), a=length(d-uSun);
@@ -64,7 +65,23 @@ const frag=skyCode+`
     float r=length(uCrux[i]-d)*(i==4?1.64:1.);
     nebula+=vec3(.75,.91,1.)*(exp(-r*700.)*7.+exp(-r*125.)*.35);
    }
-   c+=nebula*1.58*uNight*uNight*smoothstep(.0,.22,y);
+   // A high-altitude red aurora. Slowly shear vertical streamers across the
+   // southern horizon, leaving dark gaps and stars above the curtains.
+   float az=atan(d.x,-d.z);
+   float w=smoothstep(-.32,.74,-d.z);
+   float field=uNight*uAurora*w;
+   float sweep=az-.18*y+.035*sin(az*6.+uTime*.085)+.056*sin(az*2.3+uTime*.12);
+   float fold=texture2D(uNoise,vec2(sweep*.74+.022*uTime,.462+.019*y)).r;
+   float pillar=texture2D(uNoise,vec2(sweep*.23-.008*uTime,.31+.041*y)).r;
+   float waves=.57+.53*pillar+.54*pow(fold,3.)+.11*sin(az*17.+.3*uTime);
+   float center=.28+.04*cos(az*3.+uTime*.084)+.05*(pillar-.5);
+   float veil=exp(-pow(abs(y-center)*4.36,2.));
+   float rays=exp(-pow(abs(y-center-.14)*3.2,2.));
+   vec3 light=vec3(.30,.048,.173)*(veil*.65+rays*.33)*waves
+             +vec3(.35,.165,.105)*exp(-pow(abs(y-.105)*8.,2.))
+             +vec3(.34,.124,.29)*rays*pow(max(0.,pillar*1.25+.48*fold-.41),4.);
+   c+=field*light*smoothstep(-.04,.10,y);
+   c+=nebula*(1.58-.64*field)*uNight*uNight*smoothstep(.0,.22,y);
  }
  vec2 pos = d.xz/(y+.058);
  vec2 p=pos*vec2(.089,.17)+vec2(uTime*.00087,.341);
@@ -104,7 +121,7 @@ export async function lighting(scene,renderer){
  const stars=await new T.TextureLoader().loadAsync(starMap)
  stars.wrapS=T.RepeatWrapping
  const uniforms={
-  uSun:U(new V()),uNight:U(0),uTime:U(0),uWind:U(0),uNoise:U(texture()),uCrux:U(cross),
+  uSun:U(new V()),uAurora:U(0),uNight:U(0),uTime:U(0),uWind:U(0),uNoise:U(texture()),uCrux:U(cross),
   uHaze:U(new T.Color()),uTwilight:U(new T.Color()),uZenith:U(new T.Color()),uLight:U(new T.Color()),
   uPole:U(pole),uEquator:U(zenith),uWest:U(west),uGalaxy:U(stars)
  }

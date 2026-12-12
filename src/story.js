@@ -1,5 +1,6 @@
 import {Vector3,Raycaster} from 'three'
 import {gate,height,shore,TAU} from './math.js'
+import {crop} from './prints.js'
 import {centre,cross} from './light.js'
 
 export const chapters=[
@@ -9,9 +10,9 @@ export const chapters=[
  note:'“The ones who hear you first.” Mum taught us to watch their ears. They hear you stop walking, too. Then, if you’re quiet long enough, they get on with their evening.'},
  {place:'The threshold',title:'A hole in the sky',time:'Nightfall',aim:'Take a 2 s exposure of Crux through the arch.',tip:'Stand on the near side, about fifteen paces from the opening. Look up through it. Set the shutter to 2 s and keep still.',
  note:'“A window you can walk through.” She used to make me close one eye and fit the world inside my hands. The next line reads, “Hold the Southern Cross in the window. Count to two.”'},
- {place:'The hidden spring',title:'The other side',time:'Midnight',aim:'Find and photograph Mum’s camera at the spring.',tip:'Walk through the window, keeping the Cross ahead. Look for lamplight on the near bank.',
+ {place:'The hidden spring',title:'The other side',time:'Midnight',aim:'Find and photograph Mum’s camera at the spring.',tip:'Walk under the Cross. Watch for a rose glow above the ridge and a lantern on the near bank.',
  note:'“Walk under the Cross until it doubles.” Water. All these years I’ve remembered dust and the sound of flies. Now I can hear my sister splashing about in the dark.'},
- {place:'The return',title:'The fifth print',time:'First light',aim:'Stay a little longer, or open the field book.',tip:'You can revisit every light in the field book and save any photograph.',
+ {place:'The return',title:'The fifth print',time:'First light',aim:'Stay a little longer, or open the field book.',tip:'Try the long lens in the twiggy sapling beside the first gum, or take a two-second exposure of the aurora.',
  note:'There’s a fifth print under the focusing cloth. Jo and me at the water’s edge, each holding one end of a long black cord. It runs all the way back to the shutter.\n\nAnd there’s Mum. Right between us, laughing.\n\nFor once, all three of us in the same photograph.'}
 ]
 export const labels=['Western grey','Limestone arch','Southern Cross','Plate camera']
@@ -23,7 +24,12 @@ export const point=new Vector3(0,6.5,gate)
 export function sight(w,game){
  const camera=w.camera,p=camera.position,phase=game.phase
  const z=p.z-gate,fl=lens[game.lens],focus=range[game.focus]
- const coords=v=>v.clone().project(camera)
+ const sensor=crop(camera.aspect,game.cam&&game.portrait)
+ const coords=v=>{
+  const q=v.clone().project(camera)
+  q.x/=sensor.x;q.y/=sensor.y
+  return q
+ }
  const includes=(v,max=.93)=>v.z>=-1&&v.z<1&&Math.max(Math.abs(v.x),Math.abs(v.y))<max
  const animals=w.fauna.animals.map(o=>{
   const target=o.position.clone();target.y+=o.userData.state==='grazing'?.42:.91
@@ -47,18 +53,24 @@ export function sight(w,game){
  const actual=phase===2?1000:phase<4?p.distanceTo(target):0
  const aim=phase<4?coords(target):null
  const inFrame=phase<4&&includes(aim)
- const auto=goodRoo?roo.d:seesCamera?dLast:cruxIn&&game.clock>1.4?1000:viewArch?p.distanceTo(point):terrainFocus(camera,p)
+ const bird=w.bird?.point
+ const perched=bird&&includes(coords(bird),.72)&&p.distanceTo(bird)<fl*.104&&game.clock<1.54
+ const auto=perched?p.distanceTo(bird):goodRoo?roo.d:seesCamera?dLast:cruxIn&&game.clock>1.4?1000:viewArch?p.distanceTo(point):terrainFocus(camera,p)
  const focused=!focus||Math.abs(1/focus-1/actual)*fl**2/(aperture[game.ap]*35)<3.6
+ if(perched)fact[0]=false
  let advice='',name='Open country'
  if(phase===0)advice=!includes(roo.uv,.84)?'Centre a kangaroo':!goodRoo?'Zoom in or move closer':'Western grey · '+roo.state
  if(phase===1)advice=z>=56?'Follow the track closer to the arch':z<=14?'Step back to see the arch':!viewArch?'Frame the opening from the track':'Limestone arch'
  if(phase===2)advice=z>23?'Walk closer to the opening':z<=4?'Step back from the arch':Math.abs(p.x)>3.75?'Line up with the middle of the arch':!cruxIn?'Frame all five stars through the opening':game.clock<=1.83?'Wait for the stars':game.sh!==2?'Set a 2 s shutter for Crux':'Crux · steady for two seconds'
  if(phase===3)advice=dLast>=16?'Follow the starlight to the spring':!seesCamera?'Frame the old camera':'The plate camera'
- if(goodRoo)name='Western grey · '+roo.state
+ if(perched)name='Singing honeyeater'
+ else if(goodRoo)name='Western grey · '+roo.state
  else if(seesCamera)name='The old camera'
  else if(cruxIn&&game.clock>1.5)name='Southern Cross'
  else if(viewArch)name='Stone window'
- else if(shore(p.x,p.z)<30)name='Spring water'
+ else if(game.clock>1.72&&game.clock<2.4&&p.z<-47&&Math.cos(game.yaw)>.4&&game.pitch>.17)name='Aurora australis'
+ else if(shore(p.x,p.z)<30)name=game.clock>1.6&&game.clock<2.5&&game.pitch<-.04&&Math.cos(game.yaw)>.38?'Two skies':'Spring water'
+ if(perched)advice='Singing honeyeater · field study'
  if(fact[phase]&&!focused)advice='Adjust focus or return to AF'
  return {name,auto,ready:fact[phase]&&focused&&(phase!==2||game.sh===2),advice,target,roo,inFrame}
 }

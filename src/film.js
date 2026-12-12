@@ -3,13 +3,13 @@ import {rand,TAU} from './math.js'
 export function film(renderer,scene,camera,sky){
  const target=new T.WebGLRenderTarget(2,2,{type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(2,2)})
  const plane=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
- const u={...sky.uniforms,frame:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},lightuv:{value:new T.Vector2()},exposure:{value:1},focus:{value:12},aperture:{value:0},luma:{value:0}}
+ const u={...sky.uniforms,frame:{value:target.texture},depth:{value:target.depthTexture},px:{value:new T.Vector2()},lightuv:{value:new T.Vector2()},exposure:{value:1},focus:{value:12},aperture:{value:0},noiseISO:{value:0}}
  let mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,vertexShader:`
  varying vec2 st;
  void main(){st=uv;gl_Position=vec4(position,1.);}`,fragmentShader:`
  varying vec2 st;
  uniform sampler2D frame,depth;
- uniform float uNight,uTime,exposure,focus,aperture,luma;
+ uniform float uNight,uTime,exposure,focus,aperture,noiseISO;
  uniform vec2 px,lightuv;
  float hash(vec2 p){return fract(52.982*.99999*fract(dot(p,vec2(.06711056,.00583715))));}
  vec3 sampleFilm(vec2 uv){
@@ -49,8 +49,8 @@ export function film(renderer,scene,camera,sky){
    col=col*.98+vec3(.025,.031,.046)*(1.-col);
    float lum=dot(col,vec3(.21,.72,.07));
    col=mix(vec3(lum),col,.94);
-   col+=(g-.5)*(.024+.012*uNight);
-   gl_FragColor=vec4(col+luma,1.);
+   col+=(g-.5)*(.022+.009*uNight+.029*noiseISO);
+   gl_FragColor=vec4(col,1.);
  }`})
  plane.add(new T.Mesh(new T.PlaneGeometry(2,2),mat))
  function resize(w,h){
@@ -58,12 +58,12 @@ export function film(renderer,scene,camera,sky){
   camera.aspect=w/h;camera.updateProjectionMatrix()
   u.px.value.set(1/w,1/h)
  }
- function draw(ev=0,fstop=0,focus=15,fl=35){
+ function draw(ev=0,fstop=0,focus=15,fl=35,iso=0){
   camera.updateMatrixWorld()
   const projected=sky.uniforms.uSun.value.clone().multiplyScalar(55).add(camera.position).project(camera)
   u.lightuv.value.set(projected.x*.5+.5,projected.y*.5+.5)
   if(projected.z>1)u.lightuv.value.x=-5
-  u.exposure.value=2**ev;u.focus.value=focus;u.aperture.value=fstop?fl**2/(35*fstop)*target.width/1300:0
+  u.noiseISO.value=iso?Math.log2(iso/100)/6:0;u.exposure.value=2**ev;u.focus.value=focus;u.aperture.value=fstop?fl**2/(35*fstop)*target.width/1300:0
   renderer.setRenderTarget(target);renderer.render(scene,camera)
   renderer.setRenderTarget(null);renderer.render(plane,ortho)
  }

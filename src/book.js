@@ -1,3 +1,4 @@
+import {saveSheet} from './prints.js'
 import {chapters,labels} from './story.js'
 export function book({g,ui,modal,onResume,onClose,onStart,reset,save,tone,options}){
  const card=document.querySelector('#card')
@@ -14,9 +15,9 @@ export function book({g,ui,modal,onResume,onClose,onStart,reset,save,tone,option
   modal.scrollTop=0
  }
  function guide(back=onClose){
-  const controls=[['Walk · hurry','WASD · Shift'],['Look','Mouse drag / arrows'],['Crouch','X'],['Raise or lower camera','C / right click'],['Photograph','Click / Space'],['Focal length','Wheel / − +'],['Shutter · aperture','Q · E'],['Focus distance','F'],['Exposure compensation','[  ]'],['Reset camera','R'],['Read field book','J'],['Get bearings','H'],['Mute · hide HUD','M · V'],['Pause','Esc / P']]
+  const controls=[['Walk · hurry','WASD · Shift'],['Look','Mouse drag / arrows'],['Crouch','X'],['Raise or lower camera','C / right click'],['Photograph','Click / Space'],['Focal length','Wheel / − +'],['Shutter · aperture','Q · E'],['Focus · ISO','F · I'],['4∶5 portrait crop','T'],['Exposure compensation','[  ]'],['Reset camera','R'],['Read field book','J'],['Get bearings','H'],['Mute · hide HUD','M · V'],['Pause','Esc / P'],['Zoom · study birds','105–135 mm']]
   open(over('Field guide')+'<h2>Working with <em>light</em></h2><p>Retrace a family walk through the limestone country of Western Australia. Read the notes, frame each subject and take four photographs to bring on first light.</p><div class="controls">'+controls.map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')+'</div>'+
-  '<p class="help">The lens meters automatically. Use a low f-number to soften the background. Cycle focus from AF through metres to infinity. For stars, choose 2 s and keep still until the shutter closes.</p><p class="small">On touchscreens, use the left pad to walk and swipe to look. Tap the camera to raise it, Tv for shutter speed, + or − to zoom, and the circle to shoot. Rotate to landscape for more room.</p>'+
+  '<p class="help">Auto ISO meters the scene. Press I to override it. Use a low f-number to soften the background. Cycle focus from AF through metres to infinity. For stars, choose 2 s and keep still until the shutter closes.</p><p class="small">On touchscreens, use the left pad to walk and swipe to look. Tap the camera to raise it, Tv for shutter speed, + or − to zoom, and the circle to shoot. Rotate to landscape for more room.</p>'+
   row(btn('okay','Got it',true),btn('credits','Credits')),back)
   action('okay',back);action('credits',()=>credits(()=>guide(back)))
  }
@@ -41,8 +42,8 @@ export function book({g,ui,modal,onResume,onClose,onStart,reset,save,tone,option
   const print=(f,i)=>'<button data-print="'+g.photos.indexOf(f)+'"><img alt="" src="'+f.url+'">'+(f.stage>=0?labels[f.stage]:f.name)+'</button>'
   open(over('Field book   /   '+g.phase+' of 4')+'<h2>'+c.title+'</h2><div class="plates">'+story.map((f,i)=>f?print(f,i):'<div><div class="empty">0'+(i+1)+'</div></div>').join('')+'</div><p class="lead">'+c.note+'</p><p>'+c.aim+' '+c.tip+'</p>'+
   (g.phase===4?'<p class="help">Revisit the valley</p>'+row(...['Sunset','Dusk','Night','Dawn'].map((s,i)=>btn('light'+i,s,g.light===i))):'')+
-  row(btn('okay','Back to the walk',true),btn('all','All photos ('+g.photos.length+')'),btn('help','Field guide'),btn('set','Menu')),back,true)
-  action('okay',onResume);action('set',pause);action('all',()=>archive(()=>journal(back)));action('help',()=>guide(()=>journal(back)))
+  row(btn('okay','Back to the walk',true),btn('all','All photos ('+g.photos.length+')'),g.phase===4?btn('sheet','Save four prints'):btn('help','Field guide'),btn('set','Menu')),back,true)
+  action('okay',onResume);action('set',pause);action('all',()=>archive(()=>journal(back)));if(g.phase===4)action('sheet',()=>saveSheet(g.photos));else action('help',()=>guide(()=>journal(back)))
   card.querySelectorAll('[data-print]').forEach(el=>el.onclick=()=>detail(g.photos[+el.dataset.print],()=>journal(back)))
   if(g.phase===4)for(let i=0;i<4;i++)action('light'+i,()=>{g.light=g.clock=i;save();onResume()})
  }
@@ -52,7 +53,7 @@ export function book({g,ui,modal,onResume,onClose,onStart,reset,save,tone,option
   action('okay',back)
  }
  function detail(f,back){
-  open(over(f.meta)+'<h2>'+f.name+'</h2><img class="print" src="'+f.url+'" alt="'+f.name+'">'+(f.stage>=0?'<p>'+chapters[f.stage+1].note+'</p>':'')+row(btn('okay','Back',true),'<a download="Still-South-'+(g.photos.indexOf(f)+1)+'.jpg" href="'+f.url+'">Save photograph ↓</a>'),back,true)
+  open(over(f.meta)+'<h2>'+f.name+'</h2><img class="print" src="'+f.url+'" alt="'+f.name+'">'+(f.stage>=0?'<p>'+chapters[f.stage+1].note+'</p>':f.note?'<p class="lead">'+f.note+'</p>':'')+row(btn('okay','Back',true),'<a download="Still-South-'+(g.photos.indexOf(f)+1)+'.jpg" href="'+f.url+'">Save photograph ↓</a>'),back,true)
   action('okay',back)
  }
  function ending(){
@@ -60,7 +61,7 @@ export function book({g,ui,modal,onResume,onClose,onStart,reset,save,tone,option
   action('read',()=>journal());action('okay',onResume)
  }
  function intro(){
-  open(over('A letter from Jo')+'<h2>The missing <em>prints</em></h2><p class="lead">'+chapters[0].note+'</p><hr><p>01 &nbsp; “Start with the ones who hear you first.”</p><p class="help">Photograph a kangaroo. Use C to raise the camera, drag to look, scroll to zoom and click to shoot. H gives you bearings.</p>'+row(btn('okay','Start the walk',true),btn('help','Field guide')),onStart)
+  open(over('A letter from Jo')+'<h2>The missing <em>prints</em></h2><p class="lead">'+chapters[0].note+'</p><hr><p>01 &nbsp; “Start with the ones who hear you first.”</p><p class="help">Photograph a kangaroo. Use C to raise the camera, use the mouse to look, scroll to zoom and click to shoot. H gives you bearings.</p>'+row(btn('okay','Start the walk',true),btn('help','Field guide')),onStart)
   action('okay',onStart);action('help',()=>guide(intro))
  }
  function restart(){
