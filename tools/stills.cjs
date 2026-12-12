@@ -16,9 +16,12 @@ fs.mkdirSync(dir,{recursive:true})
  ['05-Five-stars',0,-26,-.015,.352,2,59,5.6,1000,24],
  ['06-Australis',0,-52,.028,.431,2,62,0,1000,24,1],
  ['07-Two-skies',0,-78,.108,-.031,2,54,0,14,35,1],
- ['08-Spring',.25,-81,-.26,-.031,3,54,0,14,35]
+ ['08-Spring',.25,-81,-.26,-.031,3,54,0,14,35],
+ ['09-White-pan',-45,22,0,-.06,0,43,0,14,35],
+ ['10-High-tide',-44,14,.01,.374,2,56,0,14,35]
  ]
  for(const [title,...view] of shots){
+  if(process.argv.includes('--pan')&&parseInt(title)<9)continue
   const img=await p.evaluate(([x,z,yaw,pitch,clock,fov,fstop,focus,fl,a=0])=>{
    w.camera.position.set(x,height(x,z)+1.65,z)
    w.frame(3+clock*12,.005,clock,yaw,pitch,fov,false,0,fstop,focus,fl,0,a)

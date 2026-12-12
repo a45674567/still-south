@@ -10,7 +10,7 @@ export async function world(canvas){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,16/9,.07,650)
  const sky=await lighting(scene,renderer)
  const land=await landscape(scene,sky)
- const fauna=await createWildlife({scene,height,loadGLB,tint:sky.tint,canWalk:land.canWalk,herds:[[3.86,22,3],[-9,-12,2],[-7,-79,3],[28,-42,2]]})
+ const fauna=await createWildlife({scene,height,loadGLB,tint:sky.tint,canWalk:land.canWalk,herds:[[3.86,22,3],[-9,-12,2],[-7,-79,3],[28,-42,2],[-43,5,2]]})
  const bird=await createBird({scene,loadGLB,tint:sky.tint,height,x:-4.2,z:17.5})
  land.walls.push([-3.68,17.5,.11])
  const air=airborne(scene,sky)

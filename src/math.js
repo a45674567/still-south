@@ -15,6 +15,10 @@ export function noise(x,z){
 export const gate=-42, pond=-97
 export const shore=(x,z)=>Math.hypot(x*.80,(z-pond))+(noise(x*.23,z*.23)-.5)*1.45
 export const track=z=>5*Math.sin((z+42)*.094)*Math.sin((z-34)*.035)
+// A wind-scoured basin opens on the left of the first ghost gum.
+export function pan(x,z){
+ return S(16,34,-x)*S(-93,-54,z)*S(83,50,z)*S(-136,-91,x)
+}
 export function height(x,z){
  let r=Math.hypot(x,z+22)
  let side=S(6,32,Math.abs(x)), a=Math.abs(x-track(z))
@@ -27,5 +31,5 @@ export function height(x,z){
  h+=.11*(noise(.7*x,z*.67)-.5)
  let d=shore(x,z)
  h=mix(.3+(d-11)*.34,h,S(11,20,d))
- return h
+ return mix(h,2.5+.18*n+.28*dune+.024*z,pan(x,z))
 }

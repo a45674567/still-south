@@ -17,7 +17,7 @@ export function book({g,ui,modal,onResume,onClose,onStart,reset,save,tone,option
  function guide(back=onClose){
   const controls=[['Walk · hurry','WASD · Shift'],['Look','Mouse drag / arrows'],['Crouch','X'],['Raise or lower camera','C / right click'],['Photograph','Click / Space'],['Focal length','Wheel / − +'],['Shutter · aperture','Q · E'],['Focus · ISO','F · I'],['4∶5 portrait crop','T'],['Exposure compensation','[  ]'],['Reset camera','R'],['Read field book','J'],['Get bearings','H'],['Mute · hide HUD','M · V'],['Pause','Esc / P'],['Zoom · study birds','105–135 mm']]
   open(over('Field guide')+'<h2>Working with <em>light</em></h2><p>Retrace a family walk through the limestone country of Western Australia. Read the notes, frame each subject and take four photographs to bring on first light.</p><div class="controls">'+controls.map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')+'</div>'+
-  '<p class="help">Auto ISO meters the scene. Press I to override it. Use a low f-number to soften the background. Cycle focus from AF through metres to infinity. For stars, choose 2 s and keep still until the shutter closes.</p><p class="small">On touchscreens, use the left pad to walk and swipe to look. Tap the camera to raise it, Tv for shutter speed, + or − to zoom, and the circle to shoot. Rotate to landscape for more room.</p>'+
+  '<p class="help">Auto ISO meters the scene. Press I to override it. Use a low f-number to soften the background. Cycle focus from AF through metres to infinity. For stars, choose 2 s and keep still until the shutter closes.</p><p class="help">Beyond the first gum, turn left into open sand. The longest shadows fall between two narrow pillars.</p><p class="small">On touchscreens, use the left pad to walk and swipe to look. Tap the camera to raise it, Tv for shutter speed, + or − to zoom, and the circle to shoot. Rotate to landscape for more room.</p>'+
   row(btn('okay','Got it',true),btn('credits','Credits')),back)
   action('okay',back);action('credits',()=>credits(()=>guide(back)))
  }
@@ -28,7 +28,7 @@ export function book({g,ui,modal,onResume,onClose,onStart,reset,save,tone,option
  }
  function pause(){
   open(over('Journey paused')+'<h2>Still <em>South</em></h2><p>'+chapters[g.phase].aim+'</p>'+row(btn('okay','Resume',true),btn('read','Field book'),btn('help','Field guide'),btn('set','Settings'),btn('leave','Title screen')),onResume)
-  action('okay',onResume);action('read',()=>journal(pause));action('help',()=>guide(pause));action('set',settings);action('leave',reset)
+  action('okay',onResume);action('read',()=>journal(pause));action('help',()=>guide(pause));action('set',settings);action('leave',()=>reset(false))
  }
  function settings(){
   open(over('Settings')+'<h2>Out in the field</h2><p>The resolution limit changes the size of the 3D image. Use a lower limit if the walk feels slow.</p>'+row(btn('size','Limit · '+options.width+' px'),btn('music',options.mute?'Sound off':'Sound on'),btn('bob',options.bob?'Head movement on':'Head movement off'))+row(btn('okay','Done',true)),pause)

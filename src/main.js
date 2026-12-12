@@ -63,16 +63,17 @@ async function run(){
  const test=__CAPTURE__&&new URLSearchParams(location.search).has('capture')
  const desktop=!matchMedia('(pointer:coarse)').matches
  const sw=/SwiftShader|llvmpipe/i.test((()=>{const gl=w.renderer.getContext(),ex=gl.getExtension('WEBGL_debug_renderer_info');return ex?gl.getParameter(ex.UNMASKED_RENDERER_WEBGL):''})())
- if(sw&&!read(prefs,null)&&!test)options.width=960
+ if(sw&&!read(prefs,null)&&!test)options.width=720
  if(sw&&!test){
   w.sky.dir.shadow.mapSize.set(1024,1024)
-  w.renderer.userData={interval:.42}
+  w.renderer.userData={interval:.55}
  }
- if(location.protocol.includes('http')&&location.hostname.includes('preview.chatgpt.site'))$('downloads').hidden=false
+ if(document.querySelector('meta[name=downloads]'))$('downloads').hidden=false
  const modal=$('modal')
  function resize(){
   const k=Math.min(devicePixelRatio||1,options.width/innerWidth,options.width*.8/innerHeight)
   w.resize(Math.floor(innerWidth*k),Math.floor(innerHeight*k))
+  w.land.quality(options.width<=720)
   dirty=true
  }
  function tone(){
@@ -106,7 +107,7 @@ async function run(){
   }catch{}
  }
  function title(clear=false){
-  if(clear){Object.assign(g,fresh());save(true)}
+  if(clear===true){Object.assign(g,fresh());save(true)}
   else if(started)save()
   started=false;endAt=0;g.cam=false;raw=false;close();menu()
  }
@@ -228,6 +229,7 @@ async function run(){
  }
  onkeydown=e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return
+  if((e.code==='Space'||e.code==='Enter')&&document.activeElement?.matches('button:focus-visible,a:focus-visible'))return
   if(e.code==='Space'||e.code.startsWith('Arrow')||e.code==='Enter')e.preventDefault()
   if(e.repeat)return
   keys.add(e.code);press(e.code)
@@ -296,7 +298,10 @@ async function run(){
    p.set(0,height(0,34)+1.67,34)
    env=w.frame(t,.00001,0,-.112+.009*Math.sin(t*.105),.012,49)
   } else {
-   if(playing)moving=walk(dt)
+   if(playing){
+    const steps=Math.max(1,Math.ceil(dt/.115))
+    for(let i=0;i<steps;i++)moving+=walk(dt/steps)/steps
+   }
    const target=g.phase===0?0:g.phase===1?1:g.phase===4?g.light:2
    g.clock+=clip(target-g.clock,-dt*.16,dt*.16)
    const bob=options.bob?.03*Math.sin(pace)*sat(moving/2):0
@@ -324,7 +329,7 @@ async function run(){
  }
  let last=0
  function loop(ms){
-  const dt=Math.min(.14,(ms-last)*.001)
+  const dt=Math.min(sw?.30:.14,(ms-last)*.001)
   if(!document.hidden&&(!bookOpen||dirty)&&(dirty||started||ms-last>40)){
    dirty=false;last=ms;render(dt)
   }

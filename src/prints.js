@@ -12,6 +12,7 @@ export function develop(frame,portrait){
 }
 export function memory(look,g){
  if(look.name==='Singing honeyeater')return 'That little hook of a bill. The way the branch goes on nodding after the bird has left. Mum could spend half a roll on the empty branch.'
+ if(look.name==='The white pan')return 'At noon we could step over our shadows. Coming back, we had to run to catch them.'
  if(look.name==='Aurora australis')return 'Jo rang me once, excited about a blush of pink in the south. I thought it was the town lights until she sent the long exposure.'
  if(look.name==='Two skies')return 'Jo used to jump off the bank to see how long it took the sky to mend.'
  if(look.name.includes('grazing'))return 'Head down again. I’ve finally been still enough to be forgotten.'

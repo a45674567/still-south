@@ -7,7 +7,7 @@ import gumLOD from '../assets/gum-low.glb'
 import karst from '../assets/karst.glb'
 import gum from '../assets/gum.glb'
 import roo from '../assets/roo.glb'
-import {S,mix,sat,rand,noise,gate,pond,shore,track,height,TAU} from './math.js'
+import {S,mix,sat,rand,noise,gate,pond,shore,track,height,pan,TAU} from './math.js'
 const glbs={'bird.glb':bird,rocksLOD,gumLOD,'karst.glb':karst,'gum.glb':gum,'roo.glb':roo}
 const loader=new GLTFLoader()
 export const loadGLB=file=>loader.parseAsync(glbs[file].buffer,'')
@@ -49,6 +49,7 @@ function ground(scene,tint,shades){
   let col=new C(0xe4b17a).lerp(new C(0xb56a3f),path*(.48+.52*noise(x*.09,z*.09)))
   col.lerp(new C(0x957454),path*S(.4,.82,noise(x*.05,z*.05))*S(.1,1,noise(x*.27,z*.27)))
   col.lerp(new C(0x67503c),1-S(10,13,d))
+  col.lerp(new C(0xf1c68f),pan(x,z))
   let occl=1
   for(const [a,b,r] of shadowGrid.get(cell(x,z))||[]){
    occl=Math.min(occl,.35+.65*S(.35,1.83,Math.hypot(a-x,b-z)/r))
@@ -166,6 +167,10 @@ export async function landscape(scene,{tint,uniforms}){
  const samples={},spans=[1,1.25,1.10,.75,.72,1.3,.84,.53]
  const walls=[],shades=[],batches=new Map(),lod=[]
  const stamp=(key,x,z,scale=1,rot=R(0,TAU),rad=0,y=height(x,z),sy=scale,tilt=0)=>{
+  const bare=pan(x,z)
+  if(x>-49.5&&x<-38.5&&z>1&&z<28&&rad>.39)return
+  if(bare>.22&&(key.startsWith('gum')||key.startsWith('tuft')))return
+  if(bare>.5&&key.startsWith('spire')){scale*=.61;sy*=.90}
   const cell=key+'|'+Math.floor(x/19)+'|'+Math.floor(z/19)
   if(!batches.has(cell))batches.set(cell,{key,list:[]})
   obj.position.set(x,y,z);obj.rotation.set(0,rot,tilt,'YXZ');obj.scale.set(scale,sy,scale);obj.updateMatrix()
@@ -229,6 +234,22 @@ export async function landscape(scene,{tint,uniforms}){
   const x=R(-33,33),z=R(-116,60)
   stamp('stone2',x,z,R(.04,.28),R(0,TAU),0,height(x,z)-.025,R(.07,.34),R(-.38,.38))
  }
+ // A pair of tall sentinels and progressively smaller stones create a
+ // second sightline. Keep the gap open for a running mob.
+ const salt=rand(3687)
+ for(const [x,z,s] of [[-49,-1,1.13],[-41,-2,1.22],[-54,12,.66],[-35,7,.68]]){
+  if(!collision(x,z,.8))stamp('spire0',x,z,s,salt()*6.28,1,height(x,z)-.16,s*1.2)
+ }
+ for(let i=0;i<104;i++){
+  const x=-32-salt()*59,z=54-salt()*117
+  if(collision(x,z,1.28)||(Math.abs(x+45)<6&&z<31&&z>-3))continue
+  const size=.34+.74*salt()
+  stamp(salt()>.4?'spire0':'spire3',x,z,size,salt()*6.28,1,height(x,z)-.12,size*1.15)
+ }
+ for(let i=0;i<450;i++){
+  const x=-31-salt()*43,z=42-salt()*82
+  stamp('stone2',x,z,.04+salt()*.19,salt()*6.28,0,height(x,z)-.011,.06+salt()*.15)
+ }
  for(const {key,list} of batches.values()){
   const tuft=key.startsWith('tuft'),chips=key==='stone2'
   for(const {g,m,low} of samples[key]){
@@ -237,20 +258,22 @@ export async function landscape(scene,{tint,uniforms}){
    o.userData.solid=!tuft&&!chips&&!m.map
    list.forEach((mat,i)=>o.setMatrixAt(i,mat))
    o.computeBoundingSphere()
-   lod.push({o,max:tuft?33:chips?27:key.startsWith('gum')?108:192,g,low,near:chips?0:34,cast:!chips})
+   lod.push({o,tuft,chips,count:list.length,max:tuft?33:chips?27:key.startsWith('gum')?108:192,g,low,near:chips?0:34,cast:!chips})
    scene.add(o)
   }
  }
  ground(scene,tint,shades)
  const camera=tripod(scene,tint);walls.push([camera.point.x,camera.point.z,.58])
  const lake=water(scene,uniforms)
- return {canWalk,walls,point:camera.point,update(t,p,n){
-  for(const {o,max,near,g,low,cast} of lod){
+ let compact=false
+ return {canWalk,walls,point:camera.point,quality(low){compact=low;lake.getRenderTarget().setSize(low?448:768,low?300:512)},update(t,p,n){
+  for(const {o,tuft,chips,count,max,near,g,low,cast} of lod){
    const d=o.boundingSphere.distanceToPoint(p)
-   o.visible=d<max
+   o.visible=d<max*(compact?(tuft||chips?.49:.75):1)
    if(!o.visible)continue
-   o.castShadow=cast&&d<33
-   o.geometry=(low && d>=near)?low:g
+   o.count=compact&&tuft?Math.ceil(count*.54):count
+   o.castShadow=cast&&d<(compact?16:33)
+   o.geometry=(low && d>=(compact?near*.32:near))?low:g
   }
   lake.visible=p.z<-54
   camera.light.intensity=(4+.12*Math.sin(t*13))*n

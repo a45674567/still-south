@@ -68,6 +68,7 @@ export function sight(w,game){
  else if(seesCamera)name='The old camera'
  else if(cruxIn&&game.clock>1.5)name='Southern Cross'
  else if(viewArch)name='Stone window'
+ else if(p.x<-27&&p.z>-59)name='The white pan'
  else if(game.clock>1.72&&game.clock<2.4&&p.z<-47&&Math.cos(game.yaw)>.4&&game.pitch>.17)name='Aurora australis'
  else if(shore(p.x,p.z)<30)name=game.clock>1.6&&game.clock<2.5&&game.pitch<-.04&&Math.cos(game.yaw)>.38?'Two skies':'Spring water'
  if(perched)advice='Singing honeyeater · field study'

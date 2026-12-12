@@ -159,7 +159,10 @@ export async function lighting(scene,renderer){
        float fleck=(bed.b-.5)*.33+(grit.b-.5)*.31;
        float grain=(grit.r-.5)*.22+(bed.r-.5)*.31;
        ${kind==='earth'?`
-       float ripple=ridge*.072*(.7+wide.r)*clamp(1.-vFogDepth*.056,0.,1.);
+       float dune=smoothstep(11.,32.,-vWorld.x)*smoothstep(-85.,-49.,vWorld.z);
+       float phase=st.y*16.-st.x*3.4+2.4*sin(st.x*.88+st.y*.33)+wide.r*14.+bed.r*2.6;
+       float duneRipple=sin(phase)*.21+sin(phase*2.+.76)*.056;
+       float ripple=mix(ridge*.115*(.7+wide.r),duneRipple,dune)*clamp(1.2-vFogDepth*.037,0.,1.);
        diffuseColor.rgb*=max(.35,.79+.42*wide.r+fleck+grain+ripple);
        diffuseColor.rgb*=mix(vec3(.88,.70,.63),vec3(1.,1.05,1.13),wide.g);
        `:`
