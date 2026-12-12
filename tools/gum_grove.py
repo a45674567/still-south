@@ -1,5 +1,5 @@
 """Author the Still South gum grove. Run with Blender 4.3 from the project root."""
-import bpy, math, os, random
+import bpy, math, os, random, sys
 from math import pi, sin, cos
 from mathutils import Vector as V
 import numpy as np
@@ -12,6 +12,8 @@ TEMP = ROOT.parent / 'test' / 'gum'
 TEMP.mkdir(parents=True,exist_ok=True)
 os.chdir(ROOT)
 bpy.ops.wm.read_factory_settings(use_empty=True)
+LOW = '--low' in sys.argv
+branches_for_lod = []
 rng=random.Random(1917)
 r=rng.uniform
 Z=V((0,0,1))
@@ -144,6 +146,8 @@ class Batch:
         return ob
 
 def branch(path,sides=6,width=1,burn=1,rough=.08,scar=False):
+    if LOW:
+        branches_for_lod.append((path, sides, width, burn))
     # Parallel-transport frame keeps a continuous bark grain through elbows.
     pts=[V(p[:3]) for p in path]
     lens=[a[3] for a in path]
@@ -263,6 +267,62 @@ def knot(p,rad,theta,w,h,shear):
                 k=(j+1)%n
                 wood.faces.append((a+j,a+k,a+k+n,a+j+n))
     
+def simplify():
+    """Retain each authored crown and simplify its twig geometry for distance."""
+    global wood, leaves
+    old=leaves
+    wood=Batch()
+    leaves=Batch()
+    for path,sides,width,burn in branches_for_lod:
+        rad=path[0][3]
+        if sides<5 and (old.verts or sides<4):continue
+        if sides==7 and width==.53:continue
+        # Keep every primary elbow. Later branch roots depend on those exact
+        # locations, so blindly skipping samples can detach a whole limb.
+        if sides>=7:
+            sub=path
+            sides=6 if sides==14 else (4 if rad>.2 else 3)
+        else:
+            # A terminal twig is already close to a cone at this scale.
+            # Collapse its final ring, keeping the tip for the crown cards.
+            root,tip=V(path[0][:3]),V(path[-1][:3])
+            direction=(tip-root).normalized()
+            normal=direction.orthogonal().normalized()
+            tangent=direction.cross(normal)
+            start=len(wood.verts)
+            for j in range(3):
+                t=2*pi*j/3
+                q=root-direction*.025+(normal*cos(t)+tangent*sin(t))*rad*1.39
+                wood.vert(q,j*.15,.15,(.46,.43,.4))
+            wood.vert(tip,.24,.56,(.33,.31,.28))
+            for j in range(3):
+                wood.faces.append((start+j,start+(j+1)%3,start+3))
+            continue
+        for i,p in enumerate(sub):
+            direction=(V(sub[min(i+1,len(sub)-1)][:3])-V(sub[max(i-1,0)][:3])).normalized()
+            if i==0: normal=direction.orthogonal().normalized()
+            else:normal=(normal-direction*normal.dot(direction)).normalized()
+            tangent=direction.cross(normal)
+            shade=burn*min(.97,.46+p[3]*4)*min(1,.28+max(p[2],0)*.46)
+            for j in range(sides+1):
+                t=2*pi*j/sides
+                q=V(p[:3])+(normal*cos(t)+tangent*sin(t))*p[3]*1.1
+                wood.vert(q,width*j/sides,p[2]*.35,(shade,shade*.93,shade*.87))
+                if i and j:
+                    m=len(wood.verts)-1
+                    wood.faces.append((m-sides-2,m-sides-1,m,m-1))
+    branches_for_lod.clear()
+    # Keep a regular subset of the individual sprays with a little extra
+    # width to represent the finer shoots lost at this distance.
+    for i in range(0,len(old.verts),6):
+        if i%18==6:continue
+        p=(V(old.verts[i+2])+V(old.verts[i+3]))/2
+        k=len(leaves.verts)
+        for j in (0,4,5,1):
+            q=p+(V(old.verts[i+j])-p)*1.23
+            leaves.vert(q,*old.uv[i+j],old.c[i+j])
+        leaves.faces.append((k,k+1,k+2,k+3))
+
 def place(name,main,arms,dead=False):
     global wood,leaves
     wood=Batch();leaves=Batch()
@@ -330,12 +390,18 @@ def place(name,main,arms,dead=False):
             off=V((cos(th),sin(th),r(-.72,.46)))*r(.41,1.32)
             limb=reach(V(arm[rng.randrange(1,len(arm)-1)][:3]),off,.042,4,4)
             reach(limb[-3],off*.36+V((-.18,.14,.22)),.021,3,3)
+    if LOW:simplify()
     wood.build(ob,skin,name+'_bark')
     leaves.build(ob,foliage,name+'_sprays')
-    print(name,'tris',sum(len(f)-2 for f in wood.faces+leaves.faces),'sprays',len(leaves.verts)//6,'height',max(v[2] for v in wood.verts+leaves.verts))
+    print(name,'tris',sum(len(f)-2 for f in wood.faces+leaves.faces),'sprays',len(leaves.verts)//(4 if LOW else 6),'height',max(v[2] for v in wood.verts+leaves.verts))
     return ob
 
 bark();sprays()
+if LOW:
+    for name in ['skin','sprays']:
+        file=TEMP/(name+'.png')
+        im=Image.open(file)
+        im.resize((im.width//2,im.height//2),Image.Resampling.LANCZOS).save(file)
 skin=material('Ghost gum | molting bark','skin.png')
 foliage=material('Ghost gum | weeping branchlets','sprays.png',True)
 
@@ -391,6 +457,7 @@ arms=[
 ([(-.69,.08,5.68,.154),(-.26,-.71,6.13,.123),(.37,-1.07,6.41,.08),(.53,-1.61,7.14,.046)],.82),
 ([(.08,.35,2.09,.15),(.38,1.23,2.51,.13),(.74,1.99,2.81,.12),(1.04,2.23,3.43,.088)],0)]
 grove.append(place('gum3',snag,arms,True))
-bpy.ops.export_scene.gltf(filepath=str(ROOT/'assets/gum.glb'),export_format='GLB',export_vertex_color='ACTIVE',export_yup=True)
+out='gum-low.glb' if LOW else 'gum.glb'
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'assets'/out),export_format='GLB',export_vertex_color='ACTIVE',export_yup=True)
 for ob,x in zip(grove,[0,16,30,43]):ob.location.x=x
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'art/gum.blend'),compress=True)
+if not LOW:bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'art/gum.blend'),compress=True)
