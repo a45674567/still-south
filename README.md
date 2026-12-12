@@ -1,5 +1,7 @@
 # Still South
 
+[**Download the game**](https://github.com/a45674567/still-south/releases/download/v1.0.0/Still-South.html)  ·  [Trailer](https://github.com/a45674567/still-south/releases/download/v1.0.0/Still-South-Trailer.mp4)  ·  [Desktop launchers, gallery, walkthrough and studio archive](https://github.com/a45674567/still-south/releases/tag/v1.0.0)
+
 ![Sunset over the limestone arch and the western greys](docs/stills/01-Western-light.jpg)
 
 A small, first-person photographic adventure in a fictional pocket of Western Australia. Jo has set up your mother's plate camera at the end of a walk you last took when you were six. Her directions are the notes from four missing prints.
