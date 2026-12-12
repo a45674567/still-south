@@ -1,0 +1,127 @@
+{
+  "air": {
+    "gain": 0.148932,
+    "start": 0.128,
+    "duration": 18.0
+  },
+  "wind": {
+    "gain": 0.299861,
+    "start": 18.256,
+    "duration": 12.0
+  },
+  "water": {
+    "gain": 0.345554,
+    "start": 30.384,
+    "duration": 10.0
+  },
+  "dusk": {
+    "gain": 0.107678,
+    "start": 40.512,
+    "duration": 14.0
+  },
+  "bird0": {
+    "gain": 0.140964,
+    "start": 54.64,
+    "duration": 3.88
+  },
+  "bird1": {
+    "gain": 0.073494,
+    "start": 58.648,
+    "duration": 2.42
+  },
+  "bird2": {
+    "gain": 0.074699,
+    "start": 61.196,
+    "duration": 3.35
+  },
+  "bird3": {
+    "gain": 0.113253,
+    "start": 64.674,
+    "duration": 3.41
+  },
+  "step0": {
+    "gain": 0.295181,
+    "start": 68.212,
+    "duration": 0.47
+  },
+  "step1": {
+    "gain": 0.295181,
+    "start": 68.81,
+    "duration": 0.47
+  },
+  "step2": {
+    "gain": 0.295181,
+    "start": 69.408,
+    "duration": 0.47
+  },
+  "step3": {
+    "gain": 0.295181,
+    "start": 70.006,
+    "duration": 0.47
+  },
+  "step4": {
+    "gain": 0.295181,
+    "start": 70.604,
+    "duration": 0.47
+  },
+  "step5": {
+    "gain": 0.295181,
+    "start": 71.202,
+    "duration": 0.47
+  },
+  "step6": {
+    "gain": 0.295181,
+    "start": 71.8,
+    "duration": 0.47
+  },
+  "step7": {
+    "gain": 0.295181,
+    "start": 72.398,
+    "duration": 0.47
+  },
+  "shutter": {
+    "gain": 0.674699,
+    "start": 72.996,
+    "duration": 0.6
+  },
+  "page": {
+    "gain": 0.204819,
+    "start": 73.724,
+    "duration": 0.57
+  },
+  "weather": {
+    "gain": 0.277108,
+    "start": 74.422,
+    "duration": 10.0
+  },
+  "lastlight": {
+    "gain": 0.599564,
+    "start": 84.55,
+    "duration": 11.4
+  },
+  "threshold": {
+    "gain": 0.383668,
+    "start": 96.078,
+    "duration": 11.4
+  },
+  "south": {
+    "gain": 0.324844,
+    "start": 107.606,
+    "duration": 11.4
+  },
+  "spring": {
+    "gain": 0.397253,
+    "start": 119.134,
+    "duration": 11.4
+  },
+  "dawn": {
+    "gain": 0.785462,
+    "start": 130.662,
+    "duration": 15.15
+  },
+  "glint": {
+    "gain": 0.173494,
+    "start": 145.94,
+    "duration": 4.1
+  }
+}
