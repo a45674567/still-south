@@ -189,7 +189,7 @@ export async function lighting(scene,renderer){
   amb.color.copy(c(0xd3dbeb,0xffc7ce,0x7997d0,0xfce4da))
   amb.groundColor.copy(c(0xcf7e57,0xb75c63,0x594f6f,0xe89265))
   amb.intensity=1.00-.28*dusk-.67*n
-  if(t-last>.12||last<0||t<last||pos.distanceTo(dir.target.position)>17){
+  if(t-last>(renderer.userData?.interval||.12)||last<0||t<last||pos.distanceTo(dir.target.position)>17){
     dir.target.position.set(pos.x,0,pos.z-9)
     dir.position.copy(dir.target.position).addScaledVector(source,100)
     renderer.shadowMap.needsUpdate=true;last=t

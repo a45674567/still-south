@@ -233,6 +233,7 @@ export async function landscape(scene,{tint,uniforms}){
   for(const {g,m,low} of samples[key]){
    const o=new T.InstancedMesh(g,m,list.length)
    o.receiveShadow=true;o.castShadow=!chips
+   o.userData.solid=!tuft&&!chips&&!m.map
    list.forEach((mat,i)=>o.setMatrixAt(i,mat))
    o.computeBoundingSphere()
    lod.push({o,max:tuft?33:chips?27:key.startsWith('gum')?108:192,g,low,near:chips?0:34,cast:!chips})
