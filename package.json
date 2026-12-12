@@ -1,16 +1,6 @@
 {
-  "name": "still-south",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+ "name": "still-south", "version": "1.0.0", "private": true, "type":"module",
+ "description":"A photographic journey into the Western Australian night",
+ "scripts":{"build":"node tools/build.mjs","start":"python3 -m http.server 3000 --directory dist","test":"node tools/test.mjs"},
+ "dependencies":{"three":"0.180.0"},"devDependencies":{"esbuild":"0.25.10"}
 }
